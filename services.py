@@ -64,22 +64,26 @@ class ImageGeneratorService:
         if self.pipeline is None:
             cuda = torch.cuda.is_available()
             logger.info("Loading %s (%s)", self.model_id, "CUDA" if cuda else "CPU")
-            options = {"torch_dtype": torch.float16 if cuda else torch.float32}
+            # GTX 16-series can produce NaNs during half-precision diffusion.
+            options = {"torch_dtype": torch.float32}
             if cuda:
                 options["variant"] = "fp16"
             pipeline = AutoPipelineForText2Image.from_pretrained(self.model_id, **options)
             if cuda:
-                pipeline.enable_model_cpu_offload()
+                pipeline.enable_sequential_cpu_offload()
             pipeline.enable_attention_slicing()
             self.pipeline = pipeline
 
     def generate(self, prompt):
         self.load()
         with torch.inference_mode():
-            return self.pipeline(
+            image = self.pipeline(
                 prompt=prompt,
                 width=512,
                 height=512,
                 num_inference_steps=2,
                 guidance_scale=0.0,
             ).images[0]
+        if all(low == high for low, high in image.getextrema()):
+            raise RuntimeError("Diffusion returned a uniform image.")
+        return image

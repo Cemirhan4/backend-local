@@ -3,7 +3,7 @@
 Flask serves the mobile app from a Windows computer on the same Wi-Fi network.
 SmolLM2-360M-Instruct generates chat replies and painting prompts locally. Stable
 Diffusion Turbo generates 512 × 512 PNG images on the computer, using CUDA when available.
-The model weights are downloaded from Hugging Face on first use.
+The model weights are downloaded from Hugging Face on first use. The GTX 1660 Ti uses float32 inference with sequential CPU offloading to prevent half-precision NaNs and fit available VRAM.
 
 ## Run
 
